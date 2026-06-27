@@ -64,5 +64,18 @@
       <pose>0 0 0 0 0 0</pose>
     </include>
 
+    <!-- Water supply truck (static) -->
+    <include>
+      <uri>model://water_tank_truck</uri>
+      <pose>8 -2 0 0 0 0</pose>
+    </include>
+
+    <!-- Physical hose: anchored at the truck outlet, tip attached to the drone.
+         Link poses are authored in world frame -> include at origin. -->
+    <include>
+      <uri>model://hose</uri>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
   </world>
 </sdf>

@@ -63,10 +63,12 @@ class SprayController(Node):
         self._removed = False     # fire model removed from the sim yet?
         self.spray_elapsed = 0.0  # accumulated seconds of effective spraying
         self.water_on = False     # is the water emitter currently emitting?
+        self.manual_stop = False  # operator pressed the spray STOP button
         self._reassert = 0        # tick counter to periodically re-assert emitter state
         self._tick = 0            # tick counter for recoil shake alternation
 
         self.create_subscription(Bool, '/spray', self.on_spray, 10)
+        self.create_subscription(Bool, '/spray/stop', self.on_stop, 10)
         self.create_subscription(FireDetection, '/fire_target', self.on_det, 10)
         self.create_subscription(CameraInfo, '/camera/camera_info', self.on_info, 10)
         self.pub_state = self.create_publisher(FireState, '/fire_state', 10)
@@ -76,6 +78,14 @@ class SprayController(Node):
 
     def on_spray(self, msg: Bool):
         self.spray_on = msg.data
+
+    def on_stop(self, msg: Bool):
+        """Manual STOP button: True halts the water immediately, False resumes."""
+        if msg.data != self.manual_stop:
+            self.get_logger().info('🛑 분사 정지' if msg.data else '▶️ 분사 재개')
+        self.manual_stop = msg.data
+        if self.manual_stop:
+            self._apply_water(False)
 
     def on_det(self, msg: FireDetection):
         self.last_det = msg
@@ -102,7 +112,8 @@ class SprayController(Node):
         hitting = self._is_hitting()
 
         # Water visibly sprays while we are aimed at a not-yet-out fire
-        want_water = hitting and not extinguished
+        # (unless the operator pressed the STOP button)
+        want_water = hitting and not extinguished and not self.manual_stop
         self._apply_water(want_water)
         if want_water and self.get_parameter('recoil_enable').value:
             self._apply_recoil()
