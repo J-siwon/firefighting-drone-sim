@@ -49,6 +49,11 @@ class SprayController(Node):
         self.declare_parameter('world_name', 'fire_world')
         self.declare_parameter('fire_model', 'fire_source')
         self.declare_parameter('water_topic', '/model/firedrone/water_jet/cmd')
+        # spray recoil/shake (dynamics only; no-op on the kinematic world)
+        self.declare_parameter('recoil_enable', False)
+        self.declare_parameter('recoil_model', 'firedrone_dyn')
+        self.declare_parameter('recoil_force', 20.0)    # N, backward (-x)
+        self.declare_parameter('recoil_torque', 3.0)    # Nm, alternating -> shake
 
         self.health = self.get_parameter('initial_health').value
         self.spray_on = False
@@ -59,6 +64,7 @@ class SprayController(Node):
         self.spray_elapsed = 0.0  # accumulated seconds of effective spraying
         self.water_on = False     # is the water emitter currently emitting?
         self._reassert = 0        # tick counter to periodically re-assert emitter state
+        self._tick = 0            # tick counter for recoil shake alternation
 
         self.create_subscription(Bool, '/spray', self.on_spray, 10)
         self.create_subscription(FireDetection, '/fire_target', self.on_det, 10)
@@ -98,6 +104,8 @@ class SprayController(Node):
         # Water visibly sprays while we are aimed at a not-yet-out fire
         want_water = hitting and not extinguished
         self._apply_water(want_water)
+        if want_water and self.get_parameter('recoil_enable').value:
+            self._apply_recoil()
 
         # Accumulate effective spray time only while water is actually hitting
         if want_water:
@@ -143,6 +151,24 @@ class SprayController(Node):
             subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except Exception as e:  # noqa: BLE001
             self.get_logger().warn(f'water emitter 제어 실패: {e}')
+
+    def _apply_recoil(self):
+        """Apply a one-step recoil wrench (backward push + alternating torque) so the
+        drone visibly shakes while spraying. Needs the ApplyLinkWrench world plugin."""
+        self._tick += 1
+        f = self.get_parameter('recoil_force').value
+        t = self.get_parameter('recoil_torque').value
+        ty = t if (self._tick % 2 == 0) else -t   # alternate -> shake
+        world = self.get_parameter('world_name').value
+        model = self.get_parameter('recoil_model').value
+        req = (f"entity: {{name: '{model}', type: MODEL}}, "
+               f"wrench: {{force: {{x: {-f}}}, torque: {{y: {ty}}}}}")
+        cmd = ['gz', 'topic', '-t', f'/world/{world}/wrench',
+               '-m', 'gz.msgs.EntityWrench', '-p', req]
+        try:
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:  # noqa: BLE001
+            pass
 
     def _remove_fire(self):
         """Call the Gazebo remove service so the fire visually disappears."""

@@ -19,6 +19,8 @@
       <render_engine>ogre2</render_engine>
     </plugin>
     <plugin filename="gz-sim-particle-emitter-system" name="gz::sim::systems::ParticleEmitter"/>
+    <!-- lets spray_controller apply recoil/shake wrenches when the water fires -->
+    <plugin filename="gz-sim-apply-link-wrench-system" name="gz::sim::systems::ApplyLinkWrench"/>
 
     <scene>
       <ambient>0.4 0.4 0.4 1</ambient>
