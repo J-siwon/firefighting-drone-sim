@@ -5,19 +5,23 @@ curve so the full (slack) length fits with NO initial overlap -> avoids startup 
 import math
 
 # --- endpoints (world coords) ---
-OUTLET = (7.0, -2.0, 1.6)        # truck hose outlet (truck placed at 8,-2,0)
+# Truck now sits BESIDE the drone start (truck at 0,-3,0 yaw -pi/2 -> outlet at 0,-2,1.6)
+OUTLET = (0.0, -2.0, 1.6)        # truck hose outlet
 NOZZLE = (0.15, 0.0, 0.15)       # drone nozzle at spawn (drone at 0,0,0)
 N = 14                           # number of segments
 RADIUS = 0.035
-MASS = 0.012                     # per-segment (LIGHT first; tune heavier for analysis)
+MASS = 0.001                     # per-segment ~ZERO: hose does not weigh on the drone
 DAMP = 0.02                      # joint damping (stability)
+FLOOR = 0.25                     # keep the hose above the ground (no sinking)
 
-def curve(t, sag):
-    x = OUTLET[0] + t * (NOZZLE[0] - OUTLET[0])
-    y = OUTLET[1] + t * (NOZZLE[1] - OUTLET[1])
-    zl = OUTLET[2] + t * (NOZZLE[2] - OUTLET[2])
-    z = zl - sag * 4.0 * t * (1.0 - t)   # parabolic droop
-    return (x, y, z)
+def curve(t, b):
+    # With ~zero mass there is no gravity sag, so we author an above-ground drape:
+    # slight bulge toward the fire (+x) and out to the side (-y) for slack length,
+    # z descends monotonically from outlet to nozzle and is clamped above the floor.
+    x = OUTLET[0] + t * (NOZZLE[0] - OUTLET[0]) + 0.9 * b * math.sin(math.pi * t)
+    y = OUTLET[1] + t * (NOZZLE[1] - OUTLET[1]) - 0.4 * b * math.sin(math.pi * t)
+    z = OUTLET[2] + t * (NOZZLE[2] - OUTLET[2])
+    return (x, y, max(FLOOR, z))
 
 def arclen(sag, steps=2000):
     p = curve(0.0, sag); L = 0.0
@@ -26,8 +30,8 @@ def arclen(sag, steps=2000):
         L += math.dist(p, q); p = q
     return L
 
-# pick sag so total slack length ~ 11.0 m (covers max flight distance ~9.7 m + margin)
-target = 11.0
+# pick bulge so total slack length ~ 10.0 m (reaches the fire ~9.4 m away, no taut restraint)
+target = 10.0
 lo, hi = 0.0, 8.0
 for _ in range(60):
     mid = (lo + hi) / 2
@@ -84,6 +88,7 @@ for i in range(N):
     r, p, y = rpy_for_dir(tang)
     out.append('    <link name="link_%d">' % i)
     out.append('      <pose>%.4f %.4f %.4f %.4f %.4f %.4f</pose>' % (c[0], c[1], c[2], r, p, y))
+    out.append('      <gravity>0</gravity>')   # massless visual hose: no sag -> never sinks
     out.append('      <inertial><mass>%.4f</mass>' % MASS)
     out.append('        <inertia><ixx>%.6f</ixx><iyy>%.6f</iyy><izz>%.6f</izz>'
                '<ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>' % (ixx, ixx, izz))

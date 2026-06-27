@@ -64,10 +64,11 @@
       <pose>0 0 0 0 0 0</pose>
     </include>
 
-    <!-- Water supply truck (static) -->
+    <!-- Water supply truck (static), parked BESIDE the drone start.
+         yaw -pi/2 turns the rear outlet to face the drone -> outlet at (0,-2,1.6). -->
     <include>
       <uri>model://water_tank_truck</uri>
-      <pose>8 -2 0 0 0 0</pose>
+      <pose>0 -3 0 0 0 -1.5708</pose>
     </include>
 
     <!-- Physical hose: anchored at the truck outlet, tip attached to the drone.
