@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>기초 공부 — ROS 2 · Jazzy · Gazebo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <span class="brand">🚁 소방 드론 시뮬레이터</span>
+  <nav>
+    <a href="index.html">표지</a>
+    <a href="report.html">보고서</a>
+    <a href="study.html" class="active">기초 공부</a>
+    <a href="guide.html">직접 만들기</a>
+  </nav>
+</div></div>
+
+<header class="hero"><div class="wrap">
+  <span class="eyebrow">Study · 개념 이해</span>
+  <h1>기초 공부 자료</h1>
+  <p class="lead">ROS 2 · Jazzy · Gazebo가 <b>무엇이고, 어떻게 동작하는지</b>를
+  이 소방 드론 프로젝트의 실제 구조에 빗대어 처음부터 설명합니다. 로봇 소프트웨어가 처음이어도 따라올 수 있게 비유 위주로 정리했어요.</p>
+</div></header>
+
+<main class="wrap">
+
+<!-- ===== 0. 큰 그림 ===== -->
+<section id="bigpic">
+  <h2><span class="num">0</span>큰 그림 — 이게 어떻게 돌아가나</h2>
+  <p>우리 시스템은 "한 덩어리 프로그램"이 아니라, <b>작은 프로그램(노드) 여러 개가 메시지를 주고받는</b> 구조입니다.
+  카메라가 본 영상이 흘러 들어와, 불을 찾고, 드론을 움직이고, 물을 뿌리는 순서로 데이터가 이어집니다.</p>
+
+  <div class="flow">
+    <div class="box">카메라 영상<small>Gazebo 센서</small></div>
+    <span class="arrow">→</span>
+    <div class="box">불 탐지<small>fire_detector</small></div>
+    <span class="arrow">→</span>
+    <div class="box">접근·조준<small>drone_controller</small></div>
+    <span class="arrow">→</span>
+    <div class="box">물 분사·판정<small>spray_controller</small></div>
+    <span class="arrow">→</span>
+    <div class="box">소화 완료<small>fire_state</small></div>
+  </div>
+
+  <div class="callout"><b class="tag">💡 한 문장</b>
+  <b>ROS 2</b>가 노드들을 메시지로 잇는 "틀"이고, <b>Gazebo</b>는 드론·불·카메라가 사는 "3D 무대"이며,
+  <b>ros_gz 브리지</b>가 둘 사이를 통역합니다. <b>Jazzy/Harmonic</b>은 각각의 버전 이름이에요.</div>
+</section>
+
+<!-- ===== 1. ROS 2 ===== -->
+<section id="ros2">
+  <h2><span class="num">1</span>ROS 2 — 로봇 소프트웨어를 잇는 틀</h2>
+  <p>이름은 "운영체제(OS)"지만 진짜 OS가 아닙니다. 로봇 SW를 <b>작은 프로그램 여러 개로 쪼개서
+  서로 메시지를 주고받게</b> 해주는 미들웨어(틀)입니다.</p>
+
+  <div class="callout tip"><b class="tag">🗨️ 비유: 단톡방 시스템</b>
+  노드 = 단톡방 참가자, 토픽 = 단톡방, publish = 메시지 보내기, subscribe = 그 방을 보고 있기.</div>
+
+  <table>
+    <tr><th>용어</th><th>뜻</th><th>이 프로젝트의 예</th></tr>
+    <tr><td><b>노드(Node)</b></td><td>한 가지 일을 하는 작은 프로그램</td><td><code>fire_detector</code>(불 탐지), <code>drone_controller</code>(조종)</td></tr>
+    <tr><td><b>토픽(Topic)</b></td><td>데이터를 흘려보내는 방송 채널</td><td><code>/camera/image</code>, <code>/cmd_vel</code></td></tr>
+    <tr><td><b>publish / subscribe</b></td><td>토픽에 보내기 / 받기</td><td>detector가 <code>/fire_target</code> 발행 → controller가 구독</td></tr>
+    <tr><td><b>메시지(msg)</b></td><td>토픽에 흐르는 데이터 양식</td><td><code>sensor_msgs/Image</code>, <code>geometry_msgs/Twist</code></td></tr>
+    <tr><td><b>서비스(Service)</b></td><td>요청→응답 1회성 호출(전화)</td><td>"지금 스프레이 켜줘"</td></tr>
+    <tr><td><b>액션(Action)</b></td><td>오래 걸리는 작업 + 진행보고(택배추적)</td><td>"이 좌표로 비행해" → 진행률 → 완료</td></tr>
+    <tr><td><b>패키지(Package)</b></td><td>노드·설정 묶음</td><td><code>firedrone_*</code> 5개 + <code>py_pubsub</code></td></tr>
+    <tr><td><b>워크스페이스 / colcon</b></td><td>패키지 모음 폴더 / 빌드 도구</td><td><code>~/ros2_ws</code> / <code>colcon build</code></td></tr>
+  </table>
+
+  <h3>토픽 계약 (이 프로젝트가 쓰는 채널)</h3>
+  <table>
+    <tr><th>토픽</th><th>메시지</th><th>의미</th></tr>
+    <tr><td><code>/camera/image</code></td><td>sensor_msgs/Image</td><td>드론 카메라 영상</td></tr>
+    <tr><td><code>/fire_target</code></td><td>geometry_msgs/PointStamped</td><td>추정된 불 위치/방향</td></tr>
+    <tr><td><code>/cmd_vel</code></td><td>geometry_msgs/Twist</td><td>드론 속도 명령</td></tr>
+    <tr><td><code>/spray</code></td><td>std_msgs/Bool</td><td>물 분사 on/off</td></tr>
+    <tr><td><code>/fire_state</code></td><td>firedrone_msgs/FireState</td><td>불 체력·소화여부</td></tr>
+  </table>
+
+  <div class="callout lesson"><b class="tag">🔑 왜 이렇게 나눴나</b>
+  <code>/fire_target</code> 출력 양식을 <b>처음부터 고정</b>해두면, 불 찾는 방식을 색검출 → YOLO로 바꿔도
+  드론 제어·분사 노드는 한 줄도 안 고쳐도 됩니다. 이게 "모듈 교체가 안전한" 설계예요.</div>
+</section>
+
+<!-- ===== 2. Gazebo ===== -->
+<section id="gazebo">
+  <h2><span class="num">2</span>Gazebo — 로봇이 사는 3D 무대</h2>
+  <p><b>3D 물리 시뮬레이터</b>입니다. 로봇·센서·중력·충돌을 가상으로 재현해, 실제 하드웨어 없이 테스트합니다.
+  게임 엔진과 비슷하지만 "물리적으로 그럴듯하게" 동작하는 게 목적이에요.</p>
+
+  <table>
+    <tr><th>용어</th><th>뜻</th><th>이 프로젝트의 예</th></tr>
+    <tr><td><b>월드(World, .sdf)</b></td><td>시뮬레이션 무대(땅·조명·중력)</td><td><code>worlds/fire_world.sdf</code></td></tr>
+    <tr><td><b>모델(Model)</b></td><td>무대 위 물체</td><td>드론, 불난 건물, 물탱크 차, 호스</td></tr>
+    <tr><td><b>센서(Sensor)</b></td><td>가상 카메라/라이다/IMU</td><td>드론의 640×480 카메라</td></tr>
+    <tr><td><b>시스템/플러그인</b></td><td>모델에 "행동"을 부여</td><td><code>VelocityControl</code>(속도 이동), <code>ParticleEmitter</code>(물줄기)</td></tr>
+    <tr><td><b>SDF</b></td><td>월드·모델을 적는 XML 양식</td><td>모든 <code>.sdf</code> 파일</td></tr>
+    <tr><td><b>ros_gz 브리지</b></td><td>Gazebo ↔ ROS 2 통역사</td><td><code>config/firedrone_bridge.yaml</code></td></tr>
+  </table>
+
+  <div class="callout warn"><b class="tag">⚠️ 버전 혼동 주의</b>
+  옛 <b>"Gazebo Classic"(gazebo11)</b>은 2025년 1월 지원 종료(EOL)됐습니다.
+  우리는 새 Gazebo인 <b>"Gazebo Harmonic"(명령어 <code>gz sim</code>)</b>만 씁니다. Classic 튜토리얼·플러그인은 호환되지 않으니 섞지 마세요.</div>
+</section>
+
+<!-- ===== 3. 버전 ===== -->
+<section id="versions">
+  <h2><span class="num">3</span>Jazzy & Harmonic — 버전 이름의 정체</h2>
+  <p>ROS 2와 Gazebo는 우분투처럼 <b>코드네임으로 릴리스</b>합니다. 서로 짝이 맞아야 깔끔하게 동작합니다.</p>
+  <div class="grid c2">
+    <div class="card">
+      <h3 style="margin-top:0">ROS 2 "Jazzy" (Jazzy Jalisco)</h3>
+      <p>2024년 <b>LTS(장기지원)</b> 배포판. <b>Ubuntu 24.04 전용</b>입니다.
+      이 PC의 WSL이 정확히 Ubuntu 24.04라서 Jazzy에 딱 맞습니다.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Gazebo "Harmonic"</h3>
+      <p>Jazzy의 <b>짝꿍 Gazebo 버전</b>. <code>ros-jazzy-ros-gz</code> 패키지로 함께 설치하며,
+      검증 환경은 Harmonic <b>8.11</b>이었습니다.</p>
+    </div>
+  </div>
+
+  <h3>도구별 역할 한 표</h3>
+  <table>
+    <tr><th>도구</th><th>역할</th><th>비유</th></tr>
+    <tr><td>ROS 2 Jazzy</td><td>노드 통신/조립 틀</td><td>단톡방 시스템</td></tr>
+    <tr><td>Gazebo Harmonic</td><td>3D 물리 무대 + 드론/불/센서</td><td>게임 엔진</td></tr>
+    <tr><td>ros_gz</td><td>Gazebo ↔ ROS 2 연결</td><td>통역사</td></tr>
+    <tr><td>rclpy (Python)</td><td>노드를 파이썬으로 작성</td><td>대본 언어</td></tr>
+    <tr><td>YOLOv5</td><td>카메라로 불/연기 탐지</td><td>드론의 눈+뇌</td></tr>
+    <tr><td>RViz / rqt</td><td>데이터 시각화·디버깅</td><td>모니터·계기판</td></tr>
+  </table>
+</section>
+
+<!-- ===== 4. 데이터 흐름 따라가기 ===== -->
+<section id="trace">
+  <h2><span class="num">4</span>데이터 한 바퀴 따라가기</h2>
+  <p>"불을 본 순간"부터 "불을 끈 순간"까지, 데이터가 어디서 어디로 가는지 한 번에 짚어봅시다.</p>
+  <div class="step"><div class="n">1</div><div class="body"><b>본다</b> — Gazebo 카메라 센서가 영상을 만들고, ros_gz 브리지가 <code>/camera/image</code>로 ROS 2에 전달.</div></div>
+  <div class="step"><div class="n">2</div><div class="body"><b>찾는다</b> — <code>fire_detector</code>가 영상에서 화염색을 찾아 방향을 계산, <code>/fire_target</code> 발행.</div></div>
+  <div class="step"><div class="n">3</div><div class="body"><b>다가간다</b> — <code>drone_controller</code>가 불을 화면 중앙에 두도록 P 제어로 <code>/cmd_vel</code> 생성 → 브리지 → Gazebo가 드론을 움직임.</div></div>
+  <div class="step"><div class="n">4</div><div class="body"><b>뿌린다</b> — 조준이 맞으면 <code>mission_manager</code>가 <code>/spray</code>를 켜고, 노즐 파티클이 물을 뿜음.</div></div>
+  <div class="step"><div class="n">5</div><div class="body"><b>끈다</b> — <code>spray_controller</code>가 명중을 판정해 <code>/fire_state</code>의 체력을 깎고, 0이 되면 소화 완료.</div></div>
+
+  <div class="callout tip"><b class="tag">🛠️ 직접 보는 법</b>
+  실행 중 다음으로 채널을 엿볼 수 있어요:
+  <code>ros2 topic list</code>(채널 목록), <code>ros2 topic echo /fire_state</code>(불 상태),
+  <code>ros2 run rqt_image_view rqt_image_view</code>(드론 시점 영상).</div>
+</section>
+
+<!-- ===== 5. 더 ===== -->
+<section id="more" style="border:none">
+  <h2><span class="num">5</span>다음에 공부하면 좋은 것</h2>
+  <ul>
+    <li><b>TF(좌표 프레임)</b> — 카메라 픽셀을 월드 좌표로 바꾸는 변환.</li>
+    <li><b>launch 파일</b> — 여러 노드 + 브리지 + Gazebo를 한 번에 띄우는 실행 스크립트.</li>
+    <li><b>파라미터</b> — 코드를 안 고치고 동작을 바꾸는 노브(예: 탐지 임계값, 제어 게인).</li>
+    <li><b>ML 서빙</b> — ROS 2 노드 안에서 YOLOv5를 GPU로 추론하기.</li>
+  </ul>
+  <p style="margin-top:14px">→ 개념을 잡았다면 <a href="guide.html"><b>직접 만들기 가이드</b></a>로 손을 움직여 보세요.</p>
+</section>
+
+</main>
+
+<footer><div class="wrap">소방 드론 시뮬레이터 · ROS 2 Jazzy + Gazebo Harmonic · 문서 생성 2026-06-27</div></footer>
+</body>
+</html>

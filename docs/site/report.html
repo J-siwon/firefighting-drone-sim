@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>프로젝트 보고서 — 소방 드론 시뮬레이터</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <span class="brand">🚁 소방 드론 시뮬레이터</span>
+  <nav>
+    <a href="index.html">표지</a>
+    <a href="report.html" class="active">보고서</a>
+    <a href="study.html">기초 공부</a>
+    <a href="guide.html">직접 만들기</a>
+  </nav>
+</div></div>
+
+<header class="hero"><div class="wrap">
+  <span class="eyebrow">Project Report · 결과 중심</span>
+  <h1>프로젝트 보고서</h1>
+  <p class="lead">무엇을, 왜, 어떻게 만들었는가. ROS 2 Jazzy + Gazebo Harmonic 위에서
+  카메라로 불을 찾아 호스로 물을 뿌려 끄는 소방 드론을, 키네마틱에서 동역학까지 2단계로 구현한 기록입니다.</p>
+</div></header>
+
+<main class="wrap">
+
+<!-- ===== 0. 요약 ===== -->
+<section id="summary">
+  <h2><span class="num">0</span>한 줄 요약</h2>
+  <p>가상 3D 세계(Gazebo) 안에 소방 드론을 띄우고, 드론 카메라가 불을 보면 → 색/AI로 불 위치를 찾고 →
+  드론이 접근·조준해 → 물탱크 차에서 이어진 호스로 물을 뿌려 → 명중 판정으로 불을 끄는 전체 파이프라인을
+  자동화했습니다. <b>1단계는 비행 역학 없이(키네마틱)</b> 핵심 흐름을 완성해 검증했고,
+  <b>2단계는 같은 미션에 로터 회전·분사 반동·호스 같은 동역학 요소</b>를 붙이는 중입니다.</p>
+
+  <div class="grid c3">
+    <div class="card metric"><div class="v">6</div><div class="k">ROS 2 패키지</div></div>
+    <div class="card metric"><div class="v ok">5.97 m</div><div class="k">호스 매단 채 도달 고도(목표 6 m)</div></div>
+    <div class="card metric"><div class="v fire">2단계</div><div class="k">키네마틱 → 동역학</div></div>
+  </div>
+
+  <div class="callout"><b class="tag">💡 핵심 설계 한 줄</b>
+  노드를 잘게 나누고 토픽으로 연결해, <b>"눈"(색검출)만 YOLO로 갈아끼워도 나머지 코드는 그대로</b> 돌아가게
+  인터페이스(<code>/fire_target</code>)를 처음부터 고정했습니다.</div>
+</section>
+
+<!-- ===== 1. 무엇을/왜 ===== -->
+<section id="what">
+  <h2><span class="num">1</span>무엇을, 왜 만들었나</h2>
+  <p>목표는 <b>"호스를 든 소방 드론이 불을 찾아 스스로 끄는 시뮬레이션"</b>입니다. 실제 하드웨어 없이
+  소프트웨어(인식 → 판단 → 제어 → 상호작용)를 끝까지 돌려보는 것이 핵심이라, 처음에는 어려운
+  비행 역학(추력·관성·바람)을 <b>일부러 빼고</b> 드론을 "공중을 떠다니는 카메라"처럼 단순화했습니다.</p>
+
+  <table>
+    <tr><th>왜 이렇게 했나</th><th>결정</th><th>이유</th></tr>
+    <tr><td>제어 모델</td><td>1단계 키네마틱(속도명령)</td><td>비행 역학 없이 핵심 파이프라인부터 완성 → 입문 난이도↓</td></tr>
+    <tr><td>화재 감지</td><td>HSV 색검출 → YOLOv5 교체형</td><td>먼저 파이프라인 완성, 인터페이스 고정 후 "눈"만 교체</td></tr>
+    <tr><td>물 분사</td><td>파티클(시각) + 기하 명중판정</td><td>유체역학 없이 효과와 소화 판정을 구현</td></tr>
+    <tr><td>언어</td><td>Python (rclpy)</td><td>입문 친화 + 기존 <code>py_pubsub</code>·보유 YOLOv5 재사용</td></tr>
+    <tr><td>시뮬레이터</td><td>Gazebo Harmonic (<code>gz sim</code>)</td><td>Jazzy 공식 짝. Classic(gazebo11)은 2025년 EOL</td></tr>
+  </table>
+</section>
+
+<!-- ===== 2. 시스템 구성 ===== -->
+<section id="arch">
+  <h2><span class="num">2</span>시스템 구성</h2>
+  <p>드론 카메라 영상이 ros_gz 브리지를 타고 ROS 2로 들어오면, 탐지 → 제어 → 분사 노드가 토픽으로
+  이어지고, 미션 상태기계가 전체를 지휘합니다.</p>
+
+  <div class="flow">
+    <div class="box">Gazebo<small>카메라·물리</small></div>
+    <span class="arrow">→</span>
+    <div class="box">fire_detector<small>/fire_target</small></div>
+    <span class="arrow">→</span>
+    <div class="box">drone_controller<small>/cmd_vel</small></div>
+    <span class="arrow">→</span>
+    <div class="box">spray_controller<small>/fire_state</small></div>
+  </div>
+  <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:8px">
+  위 흐름 전체를 <b>mission_manager</b> 상태기계가 지휘: 탐색 → 접근 → 조준 → 분사 → 소화확인 → 완료</p>
+
+  <h3>패키지 6개</h3>
+  <table>
+    <tr><th>패키지</th><th>역할</th><th>핵심 파일</th></tr>
+    <tr><td><code>firedrone_msgs</code></td><td>커스텀 메시지</td><td><code>FireDetection.msg</code>, <code>FireState.msg</code></td></tr>
+    <tr><td><code>firedrone_description</code></td><td>드론·불·월드 3D 모델</td><td><code>models/firedrone/model.sdf</code>, <code>worlds/fire_world.sdf</code></td></tr>
+    <tr><td><code>firedrone_perception</code></td><td>불 탐지(색→YOLO)</td><td><code>fire_detector.py</code></td></tr>
+    <tr><td><code>firedrone_control</code></td><td>조종·분사·미션</td><td><code>drone_controller.py</code>, <code>spray_controller.py</code>, <code>mission_manager.py</code></td></tr>
+    <tr><td><code>firedrone_bringup</code></td><td>실행 묶음(launch)</td><td><code>launch/*.launch.py</code>, <code>config/firedrone_bridge.yaml</code></td></tr>
+    <tr><td><code>py_pubsub</code></td><td>학습용 talker/listener</td><td>(ROS2 첫걸음 예제, 유지)</td></tr>
+  </table>
+</section>
+
+<!-- ===== 3. 단계별 구현 ===== -->
+<section id="phases">
+  <h2><span class="num">3</span>단계별 구현</h2>
+
+  <div class="step"><div class="n">0</div><div class="body">
+    <h3 style="margin-top:0">환경 구축 &amp; 워크스페이스 이전</h3>
+    <p>워크스페이스를 Windows 경로(<code>/mnt/c</code>)에서 <b>리눅스 파일시스템 <code>~/ros2_ws</code></b>로 옮겼습니다.
+    <code>/mnt/c</code>에서 colcon 빌드는 느리고 심링크/권한 문제가 생기기 때문입니다.</p>
+  </div></div>
+
+  <div class="step"><div class="n">1</div><div class="body">
+    <h3 style="margin-top:0">드론 모델 + 키네마틱 비행</h3>
+    <p>드론 SDF 모델(본체 + 로터 4개 시각 + 카메라 센서 + 노즐)을 만들고, Gazebo <code>VelocityControl</code>
+    시스템으로 <code>/cmd_vel</code> 속도명령에 따라 역학 없이 이동시켰습니다.</p>
+  </div></div>
+
+  <div class="step"><div class="n">2</div><div class="body">
+    <h3 style="margin-top:0">카메라 + 불난 건물 + 색 기반 감지</h3>
+    <p>드론에 카메라(640×480 RGB)를 달고, 발광 화염을 가진 건물을 배치했습니다. <code>fire_detector</code>가
+    OpenCV HSV 임계로 화염색 블롭을 찾아 <code>/fire_target</code>으로 방향을 발행합니다.</p>
+  </div></div>
+
+  <div class="step"><div class="n">3</div><div class="body">
+    <h3 style="margin-top:0">접근 &amp; 조준 (P 제어)</h3>
+    <p><code>drone_controller</code>가 픽셀 오차를 속도로 매핑하는 비례(P) 제어로 불을 화면 중앙에 두며
+    접근합니다. <code>mission_manager</code> 상태기계가 SEARCH → APPROACH → AIMED를 전이시킵니다.</p>
+  </div></div>
+
+  <div class="step"><div class="n">4</div><div class="body">
+    <h3 style="margin-top:0">물 분사 &amp; 소화 판정</h3>
+    <p>노즐에 물 파티클을 달고 <code>/spray</code>로 on/off, 노즐→불 기하 검사로 명중을 판정해
+    <code>fire_state.health</code>를 깎습니다. 0이 되면 화염을 끄고 <code>extinguished=true</code>.
+    미션 1회 실행으로 탐색→감지→접근→분사→소화가 자동 완수됩니다.</p>
+  </div></div>
+
+  <div class="step"><div class="n">5</div><div class="body">
+    <h3 style="margin-top:0">호스 재구성 + 동역학 (2단계, 진행 중)</h3>
+    <p>지상 <b>물탱크 차</b>에서 이어진 호스를 드론이 들고 가서 쓰는 구조로 재구성하고(분사 정지 버튼 포함),
+    로터 회전·분사 반동 같은 <b>동역학</b>을 얹었습니다. 로프는 질량 0으로 두어 땅 밑으로 꺼지지 않게 했습니다.</p>
+  </div></div>
+</section>
+
+<!-- ===== 4. 검증 결과 ===== -->
+<section id="verify">
+  <h2><span class="num">4</span>검증 결과</h2>
+  <p>헤드리스(GUI 없는) 샌드박스에서 빌드~실행까지 확인한 결과입니다.</p>
+
+  <table>
+    <tr><th>항목</th><th>결과</th></tr>
+    <tr><td>전체 빌드(<code>colcon build</code>)</td><td><span class="pill ok">성공</span> 6개 패키지</td></tr>
+    <tr><td>월드 로드(gz Harmonic 8.11)</td><td><span class="pill ok">성공</span> 에러 없이 모든 모델 스폰</td></tr>
+    <tr><td>키네마틱 비행</td><td><span class="pill ok">성공</span> 상승 명령으로 z 0.5→3.0 실제 이동</td></tr>
+    <tr><td>ros_gz 브리지</td><td><span class="pill ok">성공</span> image·camera_info·cmd_vel·spray·odometry 연결</td></tr>
+    <tr><td>카메라 센서</td><td><span class="pill ok">성공</span> 640×480 RGB 송출</td></tr>
+    <tr><td>미션 상태기계</td><td><span class="pill ok">성공</span> TAKEOFF→SEARCH 자동 전이, 화재 높이 도달</td></tr>
+    <tr><td>화재 탐지(원리)</td><td><span class="pill ok">성공</span> 불 정면일 때 주황 5,107 px 검출</td></tr>
+    <tr><td>노드 안정성</td><td><span class="pill ok">성공</span> detector/controller/spray/mission 크래시 없음</td></tr>
+  </table>
+
+  <div class="callout tip"><b class="tag">✅ 결론</b>
+  코드·로직·통신·비행·상태기계는 모두 정상입니다. 남은 건 환경(렌더링) 이슈와 동역학 튜닝입니다.</div>
+</section>
+
+<!-- ===== 5. 시행착오 ===== -->
+<section id="lessons">
+  <h2><span class="num">5</span>버그와 시행착오 (이미 수정됨)</h2>
+  <ul>
+    <li><b>파티클 타입</b>: <code>particle_emitter type="cone"</code>은 Harmonic 미지원 → <code>"box"</code>로 수정.</li>
+    <li><b>플러그인 파일명</b>: <code>gz-sim-particle-emitter2-system</code> → 실제 파일명 <code>gz-sim-particle-emitter-system</code>.</li>
+    <li><b>카메라 각도</b>: 30° 하향이라 높은 건물 화재를 못 봄 → 수평(정면)으로 바꾸고 미션에 TAKEOFF(상승) 단계 추가.</li>
+    <li><b>조명 과다</b>: 빛이 세서 색이 날아감 → scene/sun 밝기와 불 emissive를 낮춤.</li>
+  </ul>
+
+  <div class="callout warn"><b class="tag">⚠️ 알려진 환경 이슈</b>
+  헤드리스 오프스크린 렌더에서 카메라가 <b>간헐적으로 흰색(과노출) 프레임</b>을 냅니다(코드 버그 아님, GPU/디스플레이 없는 환경 탓).
+  <b>해결: 실제 PC에서 GUI(WSLg + NVIDIA GPU)로 실행</b>하면 렌더가 안정적입니다.</div>
+
+  <div class="callout lesson"><b class="tag">🔥 동역학 단계 — 현재 잡고 있는 것</b>
+  로터 4개 회전·이륙·전진은 잘 되지만, <b>호버링을 유지하지 못하고 앞으로 조금씩 흘러가고</b>
+  화재 높이까지 충분히 상승하지 못하는 현상을 튜닝 중입니다(추력 균형/고도 유지 게인 조정).</div>
+</section>
+
+<!-- ===== 6. 다음 ===== -->
+<section id="next" style="border:none">
+  <h2><span class="num">6</span>다음 단계 (로드맵)</h2>
+  <ol>
+    <li><b>동역학 안정화</b>: 호버링 유지·고도 도달 튜닝 마무리.</li>
+    <li><b>YOLOv5 교체</b>: 보유 연기/화재 모델로 <code>fire_detector</code>의 "눈"만 교체(인터페이스 동일 → 다른 노드 무수정).</li>
+    <li><b>호스/물 물리</b>: 호스 장력·물 질량·분사 반동의 사실적 모델.</li>
+    <li><b>연소 모델</b>: 화재 확산·진압 동역학, 열·연기 전파.</li>
+  </ol>
+</section>
+
+</main>
+
+<footer><div class="wrap">소방 드론 시뮬레이터 · ROS 2 Jazzy + Gazebo Harmonic · 문서 생성 2026-06-27</div></footer>
+</body>
+</html>

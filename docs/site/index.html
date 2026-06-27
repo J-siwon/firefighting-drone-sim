@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>소방 드론 시뮬레이터 — 문서 모음</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <span class="brand">🚁 소방 드론 시뮬레이터</span>
+  <nav>
+    <a href="index.html" class="active">표지</a>
+    <a href="report.html">보고서</a>
+    <a href="study.html">기초 공부</a>
+    <a href="guide.html">직접 만들기</a>
+  </nav>
+</div></div>
+
+<header class="hero"><div class="wrap">
+  <span class="eyebrow">ROS 2 Jazzy · Gazebo Harmonic</span>
+  <h1>물 호스를 든 소방 드론, 화재를 끄다</h1>
+  <p class="lead">카메라로 불을 찾아 접근하고, 물탱크 차에서 이어진 호스로 물을 뿌려 진화하는
+  드론 시뮬레이터. 키네마틱 → 동역학(로터·반동·호스)까지 단계별로 구현한 프로젝트입니다.</p>
+
+  <!-- ===== 애니메이션 장면 ===== -->
+  <svg viewBox="0 0 800 360" style="width:100%;height:auto;margin-top:18px;border-radius:16px;box-shadow:var(--shadow)" role="img" aria-label="소방 드론이 화재 건물에 물을 뿌리는 애니메이션">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#9fd3ff"/><stop offset="1" stop-color="#e8f5ff"/>
+      </linearGradient>
+    </defs>
+    <rect x="0" y="0" width="800" height="360" fill="url(#sky)"/>
+    <rect x="0" y="305" width="800" height="55" fill="#7cb85f"/>
+
+    <!-- 건물 -->
+    <rect x="630" y="90" width="135" height="215" fill="#9aa6b2"/>
+    <rect x="630" y="90" width="135" height="14" fill="#7c8794"/>
+    <g fill="#cfe3f7">
+      <rect x="650" y="120" width="26" height="30"/><rect x="694" y="120" width="26" height="30"/><rect x="738" y="120" width="20" height="30"/>
+      <rect x="650" y="170" width="26" height="30"/><rect x="694" y="170" width="26" height="30"/><rect x="738" y="170" width="20" height="30"/>
+      <rect x="650" y="220" width="26" height="30"/><rect x="694" y="220" width="26" height="30"/><rect x="738" y="220" width="20" height="30"/>
+    </g>
+    <!-- 화염 -->
+    <g>
+      <path class="flame" d="M662 92 q-12 -26 8 -40 q-4 18 10 22 q10 -8 4 -22 q22 16 8 40 z" fill="#f97316"/>
+      <path class="flame" style="animation-delay:.2s" d="M700 92 q-10 -22 7 -34 q-3 15 9 19 q8 -7 3 -19 q18 14 6 34 z" fill="#fb923c"/>
+    </g>
+    <!-- 연기 -->
+    <circle class="smoke" cx="678" cy="60" r="9" fill="#9ca3af"/>
+    <circle class="smoke" style="animation-delay:1s" cx="700" cy="55" r="11" fill="#b0b6bd"/>
+    <circle class="smoke" style="animation-delay:2s" cx="690" cy="64" r="8" fill="#c2c7cd"/>
+
+    <!-- 물탱크 차 (드론 옆) -->
+    <g>
+      <rect x="60" y="270" width="150" height="30" rx="4" fill="#b91c1c"/>
+      <rect x="170" y="248" width="40" height="26" rx="3" fill="#dc2626"/>
+      <ellipse cx="120" cy="258" rx="55" ry="22" fill="#5b8fb9"/>
+      <circle cx="90" cy="304" r="11" fill="#1f2937"/><circle cx="180" cy="304" r="11" fill="#1f2937"/>
+      <rect x="60" y="236" width="10" height="16" fill="#374151"/><!-- 출구 -->
+    </g>
+
+    <!-- 호스 (트럭 출구 → 드론 노즐) -->
+    <path d="M65 238 Q 250 250 330 196" fill="none" stroke="#eab308" stroke-width="5" stroke-linecap="round"/>
+
+    <!-- 드론 -->
+    <g class="drone-g" transform="translate(300,150)">
+      <!-- 로터 4개 -->
+      <g><ellipse class="rotor" cx="6" cy="10" rx="16" ry="4" fill="#334155"/></g>
+      <g><ellipse class="rotor" style="animation-delay:.03s" cx="74" cy="10" rx="16" ry="4" fill="#334155"/></g>
+      <line x1="6" y1="10" x2="20" y2="26" stroke="#475569" stroke-width="3"/>
+      <line x1="74" y1="10" x2="60" y2="26" stroke="#475569" stroke-width="3"/>
+      <rect x="20" y="24" width="40" height="16" rx="5" fill="#1e293b"/>
+      <rect x="52" y="28" width="9" height="8" fill="#0ea5e9"/><!-- 카메라 -->
+      <rect x="36" y="40" width="8" height="10" fill="#475569"/><!-- 노즐 -->
+      <!-- 물 분사 -->
+      <g transform="translate(44,46)">
+        <circle class="drop" r="3" fill="#38bdf8"/>
+        <circle class="drop" style="animation-delay:.25s" r="3" fill="#7dd3fc"/>
+        <circle class="drop" style="animation-delay:.5s" r="3" fill="#38bdf8"/>
+        <circle class="drop" style="animation-delay:.75s" r="2.5" fill="#7dd3fc"/>
+      </g>
+    </g>
+  </svg>
+</div></header>
+
+<main class="wrap">
+<section style="border:none">
+  <h2>문서 세 가지</h2>
+  <div class="grid c3">
+    <a class="card link" href="report.html">
+      <div class="big">📑</div><h3>프로젝트 보고서</h3>
+      <p>무엇을, 왜, 어떻게 만들었는지. 단계별 구현 내용·검증 결과·핵심 의사결정과 시행착오 정리.</p>
+      <span class="pill">결과 중심</span>
+    </a>
+    <a class="card link" href="study.html">
+      <div class="big">🎓</div><h3>기초 공부 자료</h3>
+      <p>ROS 2 · Jazzy · Gazebo가 무엇이고 어떻게 동작하는지, 이 프로젝트 구조로 그림과 함께 설명.</p>
+      <span class="pill ok">개념 이해</span>
+    </a>
+    <a class="card link" href="guide.html">
+      <div class="big">🛠️</div><h3>직접 만드는 가이드</h3>
+      <p>도움 없이 처음부터 워크스페이스·모델·노드·런치를 만드는 따라하기 절차와 명령어.</p>
+      <span class="pill fire">실습</span>
+    </a>
+  </div>
+</section>
+
+<section>
+  <h2>한눈에 보는 프로젝트</h2>
+  <div class="grid c3">
+    <div class="card metric"><div class="v">6</div><div class="k">ROS 2 패키지</div></div>
+    <div class="card metric"><div class="v ok">5.97 m</div><div class="k">호스 매단 채 도달 고도(목표 6 m)</div></div>
+    <div class="card metric"><div class="v fire">2단계</div><div class="k">키네마틱 → 동역학</div></div>
+  </div>
+  <div class="callout" style="margin-top:16px">
+    <b class="tag">💡 보는 법 / PDF 저장</b>
+    이 문서들은 브라우저에서 열면 됩니다. <b>PDF로 저장</b>하려면 브라우저에서
+    <code>Ctrl/⌘ + P</code> → 대상을 <b>“PDF로 저장”</b>으로 선택하세요(애니메이션은 정지 화면으로 인쇄됩니다).
+    파일은 <code>~/ros2_ws/docs/site/</code> 폴더에 함께 두어야 스타일이 적용됩니다.
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">소방 드론 시뮬레이터 · ROS 2 Jazzy + Gazebo Harmonic · 문서 생성 2026-06-27</div></footer>
+</body>
+</html>
