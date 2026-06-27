@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>firedrone_description</name>
+  <version>0.0.0</version>
+  <description>Gazebo models (drone, burning building) and worlds for the firefighting drone simulator</description>
+  <maintainer email="team1-1a@users.noreply.github.com">team1-1a</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <!-- Runtime: Gazebo Harmonic + ROS-Gazebo integration -->
+  <exec_depend>ros_gz_sim</exec_depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

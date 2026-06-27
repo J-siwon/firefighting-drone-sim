@@ -1,0 +1,40 @@
+# ros_gz_bridge configuration: maps Gazebo (gz) topics <-> ROS 2 topics.
+#
+# direction: ROS_TO_GZ | GZ_TO_ROS | BIDIRECTIONAL
+#
+# NOTE (verify after install): confirm the actual gz topic names with
+#   gz topic -l
+# while the sim is running, and adjust gz_topic_name below if needed
+# (camera image / camera_info naming in particular can vary by build).
+
+# Drone velocity command: ROS -> Gazebo (drives VelocityControl)
+- ros_topic_name: "/cmd_vel"
+  gz_topic_name: "/model/firedrone/cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "gz.msgs.Twist"
+  direction: ROS_TO_GZ
+
+# Camera image: Gazebo -> ROS
+- ros_topic_name: "/camera/image"
+  gz_topic_name: "/camera"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+# Camera info: Gazebo -> ROS
+- ros_topic_name: "/camera/camera_info"
+  gz_topic_name: "/camera_info"
+  ros_type_name: "sensor_msgs/msg/CameraInfo"
+  gz_type_name: "gz.msgs.CameraInfo"
+  direction: GZ_TO_ROS
+
+# NOTE: the water jet emitter is NOT bridged here. Its control topic expects a
+# gz.msgs.ParticleEmitter message (not Boolean), so spray_controller publishes it
+# directly via `gz topic -p`. /spray stays a pure ROS topic for the hit logic.
+
+# Drone odometry: Gazebo -> ROS
+- ros_topic_name: "/model/firedrone/odometry"
+  gz_topic_name: "/model/firedrone/odometry"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS

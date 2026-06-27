@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>firedrone_bringup</name>
+  <version>0.0.0</version>
+  <description>Launch files and bridge config to bring up the firefighting drone simulator</description>
+  <maintainer email="team1-1a@users.noreply.github.com">team1-1a</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>ros_gz_sim</exec_depend>
+  <exec_depend>ros_gz_bridge</exec_depend>
+  <exec_depend>firedrone_description</exec_depend>
+  <exec_depend>firedrone_perception</exec_depend>
+  <exec_depend>firedrone_control</exec_depend>
+  <exec_depend>rqt_image_view</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

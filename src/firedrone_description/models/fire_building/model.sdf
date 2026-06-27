@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!--
+  Building structure only. The fire itself is a SEPARATE model (fire_source) so it
+  can be removed independently when extinguished.
+-->
+<sdf version="1.10">
+  <model name="fire_building">
+    <static>true</static>
+
+    <!-- Building body -->
+    <link name="building">
+      <visual name="walls">
+        <geometry><box><size>4 4 8</size></box></geometry>
+        <pose>0 0 4 0 0 0</pose>
+        <material>
+          <ambient>0.5 0.5 0.55 1</ambient>
+          <diffuse>0.55 0.55 0.6 1</diffuse>
+          <specular>0.1 0.1 0.1 1</specular>
+        </material>
+      </visual>
+      <collision name="walls_collision">
+        <geometry><box><size>4 4 8</size></box></geometry>
+        <pose>0 0 4 0 0 0</pose>
+      </collision>
+    </link>
+  </model>
+</sdf>

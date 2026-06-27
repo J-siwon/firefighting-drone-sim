@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!--
+  Standalone fire source. Placed in the world facing -X (toward the drone start).
+  - emissive orange patch (thin box, faces +/-X) -> detectable by HSV
+  - thin smoke that rises straight UP (+Z world): the emitter emits along its
+    local +X, so pitch -90deg maps local +X -> world +Z.
+  Static so physics ignores it; removed wholesale when the fire is extinguished.
+-->
+<sdf version="1.10">
+  <model name="fire_source">
+    <static>true</static>
+    <link name="fire_link">
+
+      <!-- fire patch: thin in X so its 1.2x1.2 face points along X -->
+      <visual name="fire_visual">
+        <geometry><box><size>0.05 1.2 1.2</size></box></geometry>
+        <material>
+          <ambient>0.9 0.3 0.0 1</ambient>
+          <diffuse>1.0 0.4 0.0 1</diffuse>
+          <emissive>0.5 0.15 0.0 1</emissive>
+        </material>
+      </visual>
+
+      <!-- smoke rising straight up, thin/sparse so it does not hide the fire -->
+      <particle_emitter name="smoke" type="box">
+        <emitting>true</emitting>
+        <pose>0 0 0.7 0 -1.5708 0</pose>
+        <size>0.2 0.2 0</size>
+        <particle_size>0.12 0.12 0.12</particle_size>
+        <lifetime>1.5</lifetime>
+        <min_velocity>0.8</min_velocity>
+        <max_velocity>1.8</max_velocity>
+        <scale_rate>0.2</scale_rate>
+        <rate>5</rate>
+        <color_start>0.3 0.3 0.3</color_start>
+        <color_end>0.6 0.6 0.6</color_end>
+      </particle_emitter>
+    </link>
+  </model>
+</sdf>
